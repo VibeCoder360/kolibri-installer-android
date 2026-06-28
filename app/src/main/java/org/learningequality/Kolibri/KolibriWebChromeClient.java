@@ -6,6 +6,7 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.widget.FrameLayout;
 
@@ -21,6 +22,17 @@ public class KolibriWebChromeClient extends WebChromeClient {
   public KolibriWebChromeClient(Activity activity, FrameLayout fullscreenContainer) {
     this.activity = activity;
     this.fullscreenContainer = fullscreenContainer;
+  }
+
+  /**
+   * Grant permission requests (e.g. camera) initiated by the page via getUserMedia. The default
+   * implementation denies them, which prevents the Kolibri QR sign-in scanner from accessing the
+   * camera inside the WebView.
+   */
+  @Override
+  public void onPermissionRequest(final PermissionRequest request) {
+    activity.runOnUiThread(
+        () -> request.grant(request.getResources()));
   }
 
   @Override

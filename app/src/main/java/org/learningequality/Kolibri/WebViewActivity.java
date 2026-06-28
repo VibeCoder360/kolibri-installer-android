@@ -38,6 +38,7 @@ import com.chaquo.python.Python;
 public class WebViewActivity extends AppCompatActivity {
   private static final String TAG = "WebViewActivity";
   private static final int REQUEST_NOTIFICATION_PERMISSION = 1001;
+  private static final int REQUEST_CAMERA_PERMISSION = 1002;
   private static final String PREFS_NAME = "kolibri_webview";
   private static final String PREF_LAST_PATH = "last_path";
   private static final String LOOPBACK_IP = "127.0.0.1";
@@ -55,6 +56,7 @@ public class WebViewActivity extends AppCompatActivity {
 
     applyEdgeToEdgeInsets();
     requestNotificationPermission();
+    requestCameraPermission();
     setupSplash();
     setupWebView();
     setupBackNavigation();
@@ -97,6 +99,16 @@ public class WebViewActivity extends AppCompatActivity {
             new String[] {Manifest.permission.POST_NOTIFICATIONS},
             REQUEST_NOTIFICATION_PERMISSION);
       }
+    }
+  }
+
+  /** Request CAMERA permission (dangerous since API 23) so the WebView can scan QR codes. */
+  private void requestCameraPermission() {
+    if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+        != PackageManager.PERMISSION_GRANTED) {
+      Log.d(TAG, "Requesting CAMERA permission");
+      ActivityCompat.requestPermissions(
+          this, new String[] {Manifest.permission.CAMERA}, REQUEST_CAMERA_PERMISSION);
     }
   }
 
