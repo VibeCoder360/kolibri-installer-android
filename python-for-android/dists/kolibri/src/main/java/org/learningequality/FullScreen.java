@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory;
 import android.view.View;
 import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
+import android.webkit.PermissionRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -61,6 +62,11 @@ public class FullScreen {
 
         MyChrome(PythonActivity activity) {
             mActivity = activity;
+        }
+
+        @Override
+        public void onPermissionRequest(final PermissionRequest request) {
+            mActivity.handleWebViewPermissionRequest(request);
         }
 
         public Bitmap getDefaultVideoPoster()

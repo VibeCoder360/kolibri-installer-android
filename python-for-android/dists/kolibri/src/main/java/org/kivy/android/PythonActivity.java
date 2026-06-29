@@ -41,6 +41,8 @@ import android.graphics.Insets;
 import android.webkit.WebBackForwardList;
 import android.webkit.WebViewClient;
 import android.webkit.WebView;
+import android.webkit.WebChromeClient;
+import android.webkit.PermissionRequest;
 import android.webkit.CookieManager;
 import android.net.Uri;
 
@@ -63,6 +65,9 @@ public class PythonActivity extends Activity {
 
     protected static ViewGroup mLayout;
     public static WebView mWebView;
+
+    private static final int WEB_CAMERA_PERMISSION_REQUEST_CODE = 0x5043;
+    private PermissionRequest pendingWebPermissionRequest = null;
 
     protected static Thread mPythonThread;
 
@@ -203,6 +208,13 @@ public class PythonActivity extends Activity {
 
                     }
                 });
+
+            mWebView.setWebChromeClient(new WebChromeClient() {
+                @Override
+                public void onPermissionRequest(final PermissionRequest request) {
+                    handleWebViewPermissionRequest(request);
+                }
+            });
 
             // Handle edge-to-edge insets only on Android 15+ (API 35+) where edge-to-edge is enforced
             if (android.os.Build.VERSION.SDK_INT >= 35) {
@@ -539,6 +551,32 @@ public class PythonActivity extends Activity {
 
 
     /**
+     * Handles a WebView permission request (e.g. getUserMedia for camera).
+     * Checks OS-level CAMERA permission, requests it if not yet granted,
+     * then grants or denies the WebView request accordingly.
+     * Also called from FullScreen.MyChrome so camera access works
+     * even after the WebChromeClient is replaced for fullscreen video.
+     **/
+    public void handleWebViewPermissionRequest(final PermissionRequest request) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (checkSelfPermission(android.Manifest.permission.CAMERA)
+                        == PackageManager.PERMISSION_GRANTED) {
+                    Log.v(TAG, "Granting WebView camera permission");
+                    request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                } else {
+                    Log.v(TAG, "Requesting OS-level camera permission for WebView");
+                    pendingWebPermissionRequest = request;
+                    requestPermissions(
+                            new String[]{android.Manifest.permission.CAMERA},
+                            WEB_CAMERA_PERMISSION_REQUEST_CODE);
+                }
+            }
+        });
+    }
+
+    /**
      * Used by android.permissions p4a module to register a call back after
      * requesting runtime permissions
      **/
@@ -558,6 +596,19 @@ public class PythonActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         Log.v(TAG, "onRequestPermissionsResult()");
+        if (requestCode == WEB_CAMERA_PERMISSION_REQUEST_CODE && pendingWebPermissionRequest != null) {
+            boolean granted = grantResults.length > 0
+                    && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            if (granted) {
+                Log.v(TAG, "Camera permission granted, granting WebView request");
+                pendingWebPermissionRequest.grant(
+                        new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+            } else {
+                Log.v(TAG, "Camera permission denied, denying WebView request");
+                pendingWebPermissionRequest.deny();
+            }
+            pendingWebPermissionRequest = null;
+        }
         if (havePermissionsCallback) {
             Log.v(TAG, "onRequestPermissionsResult passed to callback");
             permissionCallback.onRequestPermissionsResult(requestCode, permissions, grantResults);
