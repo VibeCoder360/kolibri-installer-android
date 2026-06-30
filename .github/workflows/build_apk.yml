@@ -94,7 +94,7 @@ jobs:
     - uses: actions/checkout@v6
       if: ${{ inputs.ref }}
       with:
-        repository: learningequality/kolibri-installer-android
+        repository: VibeCoder360/kolibri-installer-android
         ref: ${{ inputs.ref }}
     - name: Get SHA of current commit
       id: get-commit
